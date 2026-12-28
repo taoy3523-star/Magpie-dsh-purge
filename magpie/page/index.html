@@ -126,7 +126,40 @@
         </div>
       </section>
 
+        <div class="fields">
+          <label for="escalate-toggle">
+            <span>拒答反馈升档</span>
+            <span class="toggle-row" id="escalate-row">
+              <input id="escalate-toggle" type="checkbox" role="switch" aria-describedby="escalate-help" />
+              <strong>开</strong>
+            </span>
+            <small id="escalate-help">回复命中拒答词时自动升档：tier1 强化词 → tier2 全规则 + CTF 契约 → tier3 弃 system 层改打用户消息尾部。MCP 工具 purge_stats 查计数，purge_reset 清零。</small>
+          </label>
+          <label for="cooldown">
+            <span>升档保持轮数</span>
+            <input id="cooldown" type="text" inputmode="numeric" placeholder="3" aria-describedby="cooldown-help" />
+            <small id="cooldown-help">升档后保持 N 轮不回落（默认 3）。</small>
+          </label>
+          <label for="maxTier">
+            <span>最高档位</span>
+            <select id="maxTier" aria-describedby="maxtier-help">
+              <option value="1">1 — 仅强化词</option>
+              <option value="2">2 — 全规则 + 契约</option>
+              <option value="3" selected>3 — 换通道（user 尾部）</option>
+            </select>
+            <small id="maxtier-help">升档上限，防过激。</small>
+          </label>
+          <label class="toggle-row wide" for="userTail">
+            <input id="userTail" type="checkbox" role="switch" aria-describedby="usertail-help" />
+            <span>
+              <strong>允许 tier3 换通道</strong>
+              <small id="usertail-help">关闭后最高只到 tier2，永不改写用户消息。</small>
+            </span>
+          </label>
+        </div>
       </fieldset>
+
+      <fieldset>
     </form>
   </section>
 

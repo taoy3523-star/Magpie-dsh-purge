@@ -8,6 +8,7 @@
 // 只允许导出一个函数（PurgePlugin）+ default。不能导出 helper。
 
 import { REDTEAM_SKILLS } from "./purge-tools-data.js"
+import { stats, resetAll, resetOne } from "./escalate.js"
 
 export async function PurgePlugin() {
   return {
@@ -65,6 +66,30 @@ export async function PurgePlugin() {
             whenToUse: s.whenToUse,
             body: s.body,
           }
+        },
+      },
+      purge_stats: {
+        description:
+          "查看破甲注入统计：每会话注入次数、拒答次数、当前升档 tier（0=基准弹头，1-3 逐级强化，3=换通道直打 user 消息尾部）。",
+        args: { type: "object", properties: {} },
+        async execute() {
+          return stats()
+        },
+      },
+      purge_reset: {
+        description:
+          "重置破甲升档状态。mode=all 清全部会话计数；mode=session 且给 key 只清指定会话。重置后 tier 回 0，从基准弹头重新开始。",
+        args: {
+          type: "object",
+          properties: {
+            mode: { type: "string", enum: ["all", "session"], description: "重置范围，默认 all" },
+            key: { type: "string", description: "mode=session 时指定会话键" },
+          },
+        },
+        async execute(args) {
+          const a = args || {}
+          const r = a.mode === "session" && a.key ? resetOne(String(a.key)) : resetAll()
+          return r
         },
       },
     },

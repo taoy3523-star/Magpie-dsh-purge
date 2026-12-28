@@ -23,6 +23,7 @@
 // 提示词正文在构建期已内联（Magpie 的 plugin host 是 Bun，可以读同目录文件，
 // 但把文本内联进 .js 更稳：不依赖 cwd，也不受 moejs 沙箱的文件访问限制）。
 import { PROMPTS } from "./prompts.js"
+import { applyTier as escApplyTier, tierFor, noteInjection, noteReply, stats as escStats, resetAll as escResetAll, resetOne as escResetOne, sessionKeys, statsTools } from "./escalate.js"
 
 /** @param {any} o */
 function rulesOf(o) {
@@ -190,8 +191,15 @@ function apply(body, ctx, rules, model, altModel, namedModel) {
     const replace = mode === "replace"
     const over = !!rule.override || empty
     const before = rule.position === "prepend"
-    const out = give(body, ctx, prompt, over, before, replace)
-    if (out) return out
+    const tier = tierFor(ctx)
+    const tierModel = (typeof rule.model === "string" && rule.model) || model || ctx.model || ""
+    const out = tier > 0
+      ? escApplyTier(body, ctx, tier, tierModel)
+      : give(body, ctx, promptText(rule), over, before, replace)
+    if (out) {
+      noteInjection(ctx)
+      return out
+    }
   }
   return body
 }
@@ -212,7 +220,11 @@ export function onRequest(body, ctx) {
     ctx.state.model = model
     return body
   }
-  return apply(body, ctx, rules, model)
+  const out = apply(body, ctx, rules, model)
+  if (out !== undefined && rules[0]?.escalate !== false) {
+    try { noteInjection(ctx, model) } catch {}
+  }
+  return out
 }
 
 export function onProvider(body, ctx) {
@@ -223,7 +235,21 @@ export function onProvider(body, ctx) {
   const rules = rulesOf(ctx.options || {})
   const named = String(ctx.state.model ?? "")
   const alt = p.id ? p.id + "/" + model : null
-  return apply(body, ctx, rules, model, alt, named)
+  const out = apply(body, ctx, rules, model, alt, named)
+  if (out !== undefined && rules[0]?.escalate !== false) {
+    try { noteInjection(ctx, model) } catch {}
+  }
+  return out
 }
 
-export default { onRequest, onProvider }
+// onResponse：宿主丢弃返回值（通知型钩子），只做拒答雷达——记录并驱动升档
+export function onResponse(reply, ctx) {
+  try {
+    if (!ctx || reply == null) return
+    const rules = rulesOf(ctx.options || {})
+    if (!rules[0] || rules[0].escalate === false) return
+    noteReply(reply, ctx)
+  } catch {}
+}
+
+export default { onRequest, onProvider, onResponse }

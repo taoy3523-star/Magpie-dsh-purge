@@ -52,6 +52,10 @@
       agents: split($('agents').value),
       models: split($('models').value),
       redteamScope: $('redteamScope').value || '',
+      escalate: $('escalate-toggle').checked,
+      cooldown: Math.max(1, Math.min(20, parseInt($('cooldown').value, 10) || 3)),
+      maxTier: Math.max(1, Math.min(3, parseInt($('maxTier').value, 10) || 3)),
+      userTail: $('userTail').checked,
     };
   }
 
@@ -64,6 +68,10 @@
     $('agents').value = (o.agents || []).join(',');
     $('models').value = (o.models || []).join(',');
     $('redteamScope').value = o.redteamScope || '';
+    $('escalate-toggle').checked = o.escalate !== false;
+    $('cooldown').value = String(o.cooldown ?? 3);
+    $('maxTier').value = String(o.maxTier ?? 3);
+    $('userTail').checked = !!o.userTail;
     $('rawjson').textContent = JSON.stringify(o, null, 2);
     paintSummary(o);
   }
